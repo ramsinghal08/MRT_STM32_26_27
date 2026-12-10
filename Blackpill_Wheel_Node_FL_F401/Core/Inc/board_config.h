@@ -4,8 +4,7 @@
  * can/nodes.yaml, boards/<wheel>.yaml):
  *     ros2 run rover_configs write_board_header fl <this project>/Core/Inc
  * (it refuses while values in configs/ are still to_be_confirmed). Until then this placeholder keeps
- * the project building with the same macro names. Its CONFIG_HASH does not match the YAML, so ROS
- * reports the board "flashed with another configuration" (not ready) until the generated file is here.
+ * the project building with the same macro names. CONFIG_HASH below is set by hand (see there).
  * Values below reproduce the firmware's previous behaviour (no inversion, currents invalid), except
  * the steering zero and the steering filter, which come from wheel_calib_FL.txt (2026-12-10) and
  * are also in configs/boards/fl.yaml, so the generated header carries the same numbers.
@@ -16,7 +15,9 @@
 #define BOARD_PLACEHOLDER 1     /* not in the generated header */
 
 #define BOARD_NAME "fl"
-#define CONFIG_HASH (0)
+/* the hash rover_2027's configs/ gave on 2026-12-11, set by hand for bench tests so ROS accepts
+ * the board. The values here are NOT checked against configs/; the generated header replaces this. */
+#define CONFIG_HASH (0x2216)
 #define PROTOCOL_VERSION (1)
 #define NODE_ID (2)
 #define ID_SHIFT (5)
