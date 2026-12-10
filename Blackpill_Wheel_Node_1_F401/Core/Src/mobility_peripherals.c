@@ -226,10 +226,9 @@ void i2c_poll(void){
 			status_as = status_as_buf;
 			angle[0] = angle_buf[0]; // 0x0E: ANGLE bits 11:8
 			angle[1] = angle_buf[1]; // 0x0F: ANGLE bits 7:0
-			// only with the magnet detected (STATUS bit5 MD): a read that succeeds without one is
-			// not an angle
-			if (status_as & 0x20)
-				steer_filter_mag(&steer_filter, ((uint16_t)(angle[0] & 0x0F) << 8) | angle[1], now);
+			// every successful read is used, whatever the STATUS magnet bits say: without a magnet
+			// the angle is noise
+			steer_filter_mag(&steer_filter, ((uint16_t)(angle[0] & 0x0F) << 8) | angle[1], now);
 			i2c_state = bno_ok ? I2C_BNO_STATUS : I2C_IDLE;
 			break;
 		case I2C_BNO_STATUS:
@@ -316,7 +315,7 @@ static int16_t to_field(float v){
 
 // filtered AS5600 angle -> rad, sign INVERT_STEER_SENSOR (+ = left), minus STEER_ZERO (the
 // angle read with the wheel straight) -> 0.0001 rad, -pi..pi;
-// invalid while the filter has no AS5600 reading with its magnet (STATUS bit5 MD) in the last
+// invalid while the filter has had no successful AS5600 read in the last
 // STEER_FILTER_MAG_TIMEOUT_MS
 static bool steer_angle_rad(float *out){
 	if (!steer_filter_valid(&steer_filter, HAL_GetTick())) return false;
@@ -390,10 +389,9 @@ void CAN_Send_Sensors(void){
 }
 
 // I2C_debug LED condition: IMU running, AS5600 answering (as_ok is cleared on a failed read) and
-// its magnet detected (STATUS bit5 MD; status_as is zeroed on a failed read) - i.e. both sensors
-// the steering filter depends on are delivering usable data
+// no check of the magnet status - i.e. both sensors the steering filter depends on answer
 bool i2c_sensors_ok(void){
-	return bno_ok && as_ok && (status_as & 0x20);
+	return bno_ok && as_ok;
 }
 
 void CAN_Send_SensorCheck(void){
